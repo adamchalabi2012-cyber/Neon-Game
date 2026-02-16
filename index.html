@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlTag">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Game - Select Control</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0d1b;
+            --main-text: #ffffff;
+            --player-color: #00f2fe;
+            --obstacle-color: #ff0055;
+            --coin-color: #f1c40f;
+            --magnet-color: #8e44ad;
+            --panel-bg: rgba(255, 255, 255, 0.1);
+            --overlay-bg: rgba(13, 13, 27, 0.95);
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg-color);
+            color: var(--main-text);
+            font-family: 'Cairo', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-wrapper {
+            position: relative;
+            text-align: center;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 242, 254, 0.3);
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            width: 800px;
+            height: 400px;
+            background: #000;
+            cursor: none; /* إخفاء الماوس داخل اللعبة */
+        }
+
+        canvas { display: block; }
+
+        #pauseBtn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: 1px solid white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            z-index: 20;
+            font-family: 'Cairo', sans-serif;
+            backdrop-filter: blur(5px);
+            transition: 0.3s;
+        }
+        #pauseBtn:hover { background: white; color: black; }
+
+        .ui-panel {
+            margin-top: 15px;
+            background: var(--panel-bg);
+            padding: 10px 30px;
+            border-radius: 50px;
+            width: 760px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stats { font-size: 18px; font-weight: 700; color: white;}
+        .stats span { color: var(--player-color); font-size: 22px; text-shadow: 0 0 10px var(--player-color); }
+
+        .controls-btn {
+            padding: 10px 25px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            border-radius: 30px;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: white;
+            background-color: var(--obstacle-color);
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.4);
+        }
+        
+        .magnet-btn {
+            background-color: var(--magnet-color);
+            box-shadow: 0 0 15px rgba(142, 68, 173, 0.4);
+        }
+
+        .controls-btn:hover { transform: scale(1.05); filter: brightness(120%); }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--overlay-bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 30px;
+            box-sizing: border-box;
+            z-index: 10;
+            backdrop-filter: blur(15px);
+        }
+
+        .hidden { display: none !important; }
+
+        .overlay h1 { font-size: 45px; margin-bottom: 15px; color: white; text-shadow: 0 0 20px var(--player-color); }
+        .overlay p { font-size: 18px; color: #ccc; }
+        
+        .start-text {
+            background-color: transparent;
+            color: var(--player-color);
+            border: 2px solid var(--player-color);
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.2);
+            text-decoration: none;
+            display: inline-block;
+        }
+        .start-text:hover { background-color: var(--player-color); color: #000; box-shadow: 0 0 30px var(--player-color); }
+
+        .control-btn {
+            background-color: transparent;
+            border: 2px solid white;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            font-size: 18px;
+            margin: 10px;
+            transition: 0.3s;
+        }
+        .control-btn:hover { background-color: white; color: black; }
+        .control-btn.active { background-color: var(--player-color); border-color: var(--player-color); color: #000; }
+        
+        .help-text {
+            text-align: center;
+            font-size: 17px;
+            color: white;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            width: 70%;
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+        .help-text p { margin: 10px 0; color: #ddd; }
+        .help-text span { color: var(--player-color); font-weight: bold; }
+        
+        .lang-container {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .lang-btn {
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .lang-btn:hover { background-color: white; color: black; }
+        
+        .sound-btn {
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            transition: 0.3s;
+        }
+        .sound-btn:hover { background-color: white; color: black; }
+        
+        .diff-btn {
+            background-color: transparent;
+            border: 2px solid white;
+            color: white;
+            padding: 10px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            margin: 5px;
+            transition: 0.3s;
+        }
+        .diff-btn:hover { background-color: white; color: black; }
+        .diff-btn.active { background-color: var(--player-color); border-color: var(--player-color); color: #000; }
+    </style>
+</head>
+<body>
+
+    <div id="game-wrapper">
+        <canvas id="gameCanvas" width="800" height="400"></canvas>
+        <button id="pauseBtn">⏸ Pause</button>
+
+        <div id="startOverlay" class="overlay">
+            <h1 id="menuTitle">Neon Game</h1>
+            <p id="menuSubTitle">Avoid red obstacles</p>
+            <div style="display: flex; gap: 15px; flex-wrap: wrap; justify-content: center;">
+                <div id="startBtn" class="start-text">Start</div>
+                <div id="helpBtn" class="start-text" style="color: white; border-color: white;">Help</div>
+                <div id="diffBtn" class="start-text" style="color: #f1c40f; border-color: #f1c40f;">Difficulty</div>
+            </div>
+            
+            <div class="lang-container">
+                <button class="lang-btn" onclick="setLanguage('ar')">العربية</button>
+                <button class="lang-btn" onclick="setLanguage('en')">English</button>
+                <button class="lang-btn" onclick="setLanguage('fr')">Français</button>
+            </div>
+        </div>
+
+        <div id="controlOverlay" class="overlay hidden">
+            <h1 id="controlTitle">Select Control</h1>
+            <button class="control-btn" id="mouseCtrlBtn" onclick="setControlType('mouse')">🖱️ Mouse</button>
+            <button class="control-btn" id="keyCtrlBtn" onclick="setControlType('keyboard')">⌨️ Keyboard</button>
+        </div>
+
+        <div id="helpOverlay" class="overlay hidden">
+            <h1 id="helpTitle">How to Play</h1>
+            <div class="help-text" id="helpContent">
+                <p>Move mouse up and down. Avoid obstacles.</p>
+            </div>
+            <div style="display: flex; gap: 15px;">
+                <div id="backBtn" class="start-text" style="padding: 10px 30px; font-size: 16px;">Back</div>
+            </div>
+        </div>
+        
+        <div id="diffOverlay" class="overlay hidden">
+            <h1 id="diffTitle">Difficulty</h1>
+            <div style="margin-bottom: 20px;">
+                <button class="diff-btn active" id="diffEasy" onclick="setDifficulty(5, 'Easy')">Easy</button>
+                <button class="diff-btn active" id="diffMedium" onclick="setDifficulty(7, 'Medium')">Medium</button>
+                <button class="diff-btn active" id="diffHard" onclick="setDifficulty(10, 'Hard')">Hard</button>
+            </div>
+            <div id="backBtnDiff" class="start-text" style="padding: 10px 30px; font-size: 16px;">Back</div>
+        </div>
+    </div>
+
+    <div class="ui-panel">
+        <div class="stats"><span id="scoreText">Score</span>: <span id="score">0</span></div>
+        <div style="display: flex; gap: 10px;">
+            <button id="magnetToggle" class="controls-btn magnet-btn">🧲 <span id="magnetText">Magnet</span></button>
+            <button id="soundToggle" class="sound-btn">🔊 <span id="soundText">Sound</span></button>
+            <button id="btn-restart" class="controls-btn">Restart</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startOverlay = document.getElementById('startOverlay');
+        const controlOverlay = document.getElementById('controlOverlay');
+        const helpOverlay = document.getElementById('helpOverlay');
+        const diffOverlay = document.getElementById('diffOverlay');
+        
+        const startBtn = document.getElementById('startBtn');
+        const helpBtn = document.getElementById('helpBtn');
+        const diffBtn = document.getElementById('diffBtn');
+        const backBtn = document.getElementById('backBtn');
+        const backBtnDiff = document.getElementById('backBtnDiff');
+        
+        const scoreElement = document.getElementById('score');
+        const restartBtn = document.getElementById('btn-restart');
+        const htmlTag = document.getElementById('htmlTag');
+        const soundToggle = document.getElementById('soundToggle');
+        const soundText = document.getElementById('soundText');
+        const magnetToggle = document.getElementById('magnetToggle');
+        const magnetText = document.getElementById('magnetText');
+        const pauseBtn = document.getElementById('pauseBtn');
+
+        const gameOverSound = new Audio('gameover.mp3'); 
+        const coinSound = new Audio('coin.mp3');
+        let isSoundOn = true;
+        let baseSpeed = 7;
+        let currentDifficulty = 'Medium';
+        let isPaused = false;
+
+        let coin = { x: 0, y: 0, size: 20, active: false };
+        let magnetActive = false;
+        let magnetTimer = null;
+        
+        let player = { x: 50, y: 175, size: 25, speed: 8 };
+        
+        // --- متغير نوع التحكم ---
+        let controlType = 'mouse'; // الافتراضي هو الماوس
+
+        pauseBtn.addEventListener('click', togglePause);
+        
+        function togglePause() {
+            if (!gameRunning && !startOverlay.classList.contains('hidden')) return;
+            
+            isPaused = !isPaused;
+            if (isPaused) {
+                pauseBtn.innerText = "▶ Play";
+                cancelAnimationFrame(animationId);
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.fillRect(0,0,canvas.width, canvas.height);
+                ctx.fillStyle = 'white';
+                ctx.font = '40px Cairo';
+                ctx.fillText("Paused", canvas.width/2 - 60, canvas.height/2);
+            } else {
+                pauseBtn.innerText = "⏸ Pause";
+                gameLoop();
+            }
+        }
+
+        magnetToggle.addEventListener('click', () => {
+            if (magnetActive || isPaused) return;
+            magnetActive = true;
+            magnetToggle.style.opacity = '0.5';
+            magnetTimer = setTimeout(() => {
+                magnetActive = false;
+                magnetToggle.style.opacity = '1';
+            }, 5000);
+        });
+
+        // --- التحكم بالازرار (Keyboard Controls) ---
+        let keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.key === 'p' || e.key === 'P') togglePause();
+        });
+        window.addEventListener('keyup', (e) => keys[e.key] = false);
+
+        function handleKeyboardControl() {
+            if (controlType !== 'keyboard') return;
+            if (keys['ArrowUp'] || keys['w']) player.y -= player.speed;
+            if (keys['ArrowDown'] || keys['s']) player.y += player.speed;
+            
+            if (player.y < 0) player.y = 0;
+            if (player.y > canvas.height - player.size) player.y = canvas.height - player.size;
+        }
+
+        // --- التحكم بالماوس (Mouse Control) ---
+        function handleMouseControl(e) {
+            if (isPaused || controlType !== 'mouse') return;
+            let rect = canvas.getBoundingClientRect();
+            player.y = e.clientY - rect.top - player.size / 2;
+            
+            if (player.y < 0) player.y = 0;
+            if (player.y > canvas.height - player.size) player.y = canvas.height - player.size;
+        }
+        
+        canvas.addEventListener('mousemove', handleMouseControl);
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            handleMouseControl(e.touches[0]);
+        });
+
+        // --- دالة تعيين نوع التحكم ---
+        function setControlType(type) {
+            controlType = type;
+            startGame();
+        }
+
+        function setDifficulty(speed, name) {
+            baseSpeed = speed;
+            currentDifficulty = name;
+            document.querySelectorAll('.diff-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('diff' + name).classList.add('active');
+        }
+
+        soundToggle.addEventListener('click', () => {
+            isSoundOn = !isSoundOn;
+            const t = translations[currentLang];
+            soundText.innerText = isSoundOn ? t.soundOn : t.soundOff;
+            soundToggle.innerHTML = (isSoundOn ? "🔊 " : "🔇 ") + soundText.outerHTML;
+        });
+
+        const translations = {
+            ar: {
+                menuTitle: "لعبة النيون",
+                menuSubTitle: "تجنب العوائق الحمراء",
+                startBtn: "ابدأ اللعبة",
+                helpBtn: "تعليمات",
+                diffBtn: "الصعوبة",
+                helpTitle: "طريقة اللعب",
+                diffTitle: "اختر الصعوبة",
+                controlTitle: "اختر نوع التحكم",
+                mouseCtrl: "🖱️ الماوس",
+                keyCtrl: "⌨️ الأسهم",
+                helpContent: `<p>1. استخدم <span>الماوس</span> أو <span>الأسهم (↑↓)</span> للتحرك.</p>
+                              <p>2. تجنب لمس <span>الأعمدة الحمراء</span>، واجمع <span>العملات</span>!</p>
+                              <p>3. استخدم <span>المغناطيس 🧲</span> لجذب العملات!</p>`,
+                backBtn: "عودة",
+                scoreText: "النقاط",
+                restartBtn: "إعادة",
+                gameOver: "انتهت اللعبة!",
+                finalScore: "نقاطك",
+                playAgain: "العب مجدداً",
+                soundOn: "صوت",
+                soundOff: "صوت",
+                magnet: "مغناطيس",
+                easy: "سهل",
+                medium: "متوسط",
+                hard: "صعب"
+            },
+            en: {
+                menuTitle: "Neon Game",
+                menuSubTitle: "Avoid red obstacles",
+                startBtn: "Start Game",
+                helpBtn: "Instructions",
+                diffBtn: "Difficulty",
+                helpTitle: "How to Play",
+                diffTitle: "Select Difficulty",
+                controlTitle: "Select Control",
+                mouseCtrl: "🖱️ Mouse",
+                keyCtrl: "⌨️ Keyboard",
+                helpContent: `<p>1. Use <span>Mouse</span> or <span>Arrows (↑↓)</span> to move.</p>
+                              <p>2. Avoid <span>red columns</span>, collect <span>coins</span>!</p>
+                              <p>3. Use <span>Magnet 🧲</span> to attract coins!</p>`,
+                backBtn: "Back",
+                scoreText: "Score",
+                restartBtn: "Restart",
+                gameOver: "Game Over!",
+                finalScore: "Your Score",
+                playAgain: "Play Again",
+                soundOn: "Sound",
+                soundOff: "Sound",
+                magnet: "Magnet",
+                easy: "Easy",
+                medium: "Medium",
+                hard: "Hard"
+            },
+            fr: {
+                menuTitle: "Jeu Néon",
+                menuSubTitle: "Évitez les obstacles rouges",
+                startBtn: "Démarrer",
+                helpBtn: "Instructions",
+                diffBtn: "Difficulté",
+                helpTitle: "Comment jouer",
+                diffTitle: "Sélectionner la difficulté",
+                controlTitle: "Sélectionner Contrôle",
+                mouseCtrl: "🖱️ Souris",
+                keyCtrl: "⌨️ Clavier",
+                helpContent: `<p>1. Utilisez la <span>souris</span> ou les <span>flèches (↑↓)</span>.</p>
+                              <p>2. Évitez les <span>colonnes rouges</span>, collectez des <span>pièces</span>!</p>
+                              <p>3. Utilisez l'<span>Aimant 🧲</span> pour attirer les pièces!</p>`,
+                backBtn: "Retour",
+                scoreText: "Score",
+                restartBtn: "Rejouer",
+                gameOver: "Jeu Terminé!",
+                finalScore: "Votre score",
+                playAgain: "Rejouer",
+                soundOn: "Son",
+                soundOff: "Son",
+                magnet: "Aimant",
+                easy: "Facile",
+                medium: "Moyen",
+                hard: "Difficile"
+            }
+        };
+
+        let currentLang = 'en';
+        let score = 0;
+        let gameRunning = false;
+        let animationId;
+        
+        let obstacle = { x: 800, y: 0, width: 35, height: 160, speed: 7 };
+        
+        let stars = [];
+        for(let i=0; i<50; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 2
+            });
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const t = translations[lang];
+            
+            document.getElementById('menuTitle').innerText = t.menuTitle;
+            document.getElementById('menuSubTitle').innerText = t.menuSubTitle;
+            startBtn.innerText = t.startBtn;
+            helpBtn.innerText = t.helpBtn;
+            diffBtn.innerText = t.diffBtn;
+            document.getElementById('helpTitle').innerText = t.helpTitle;
+            document.getElementById('diffTitle').innerText = t.diffBtn;
+            document.getElementById('controlTitle').innerText = t.controlTitle;
+            document.getElementById('mouseCtrlBtn').innerText = t.mouseCtrl;
+            document.getElementById('keyCtrlBtn').innerText = t.keyCtrl;
+            document.getElementById('helpContent').innerHTML = t.helpContent;
+            backBtn.innerText = t.backBtn;
+            backBtnDiff.innerText = t.backBtn;
+            document.getElementById('scoreText').innerText = t.scoreText;
+            restartBtn.innerText = t.restartBtn;
+            
+            document.getElementById('diffEasy').innerText = t.easy;
+            document.getElementById('diffMedium').innerText = t.medium;
+            document.getElementById('diffHard').innerText = t.hard;
+            
+            soundText.innerText = isSoundOn ? t.soundOn : t.soundOff;
+            magnetText.innerText = t.magnet;
+            
+            htmlTag.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+        }
+
+        function drawBackground() {
+            ctx.fillStyle = '#0d0d1b';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'white';
+            stars.forEach(star => {
+                ctx.fillRect(star.x, star.y, star.size, star.size);
+                star.x -= 0.5;
+                if(star.x < 0) star.x = canvas.width;
+            });
+        }
+
+        function drawPlayer() {
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#00f2fe';
+            ctx.fillStyle = '#00f2fe';
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+            ctx.shadowBlur = 0;
+        }
+
+        function drawObstacle() {
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#ff0055';
+            ctx.fillStyle = '#ff0055';
+            ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+            ctx.shadowBlur = 0;
+        }
+        
+        function drawCoin() {
+            if (!coin.active) return;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#f1c40f';
+            ctx.fillStyle = '#f1c40f';
+            ctx.beginPath();
+            ctx.arc(coin.x, coin.y, coin.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        function gameLoop() {
+            if (!gameRunning || isPaused) return;
+            drawBackground();
+            
+            handleKeyboardControl();
+            
+            drawPlayer();
+            drawObstacle();
+            drawCoin();
+            
+            obstacle.x -= obstacle.speed;
+
+            if (obstacle.x + obstacle.width < 0) {
+                obstacle.x = canvas.width;
+                obstacle.height = Math.random() * (canvas.height / 2) + 120;
+                obstacle.y = Math.random() * (canvas.height - obstacle.height);
+                score++;
+                scoreElement.innerText = score;
+                obstacle.speed += 0.2;
+                spawnCoin();
+            }
+            
+            if (coin.active) {
+                if (magnetActive) {
+                    let dx = player.x - coin.x;
+                    let dy = player.y - coin.y;
+                    coin.x += dx * 0.05;
+                    coin.y += dy * 0.05;
+                } else {
+                    coin.x -= obstacle.speed;
+                }
+                
+                if (coin.x + coin.size < 0) coin.active = false;
+            }
+
+            if (player.x < obstacle.x + obstacle.width && player.x + player.size > obstacle.x && player.y < obstacle.y + obstacle.height && player.y + player.size > obstacle.y) {
+                gameOver();
+            }
+            
+            if (coin.active && 
+                player.x < coin.x + coin.size && 
+                player.x + player.size > coin.x && 
+                player.y < coin.y + coin.size && 
+                player.y + player.size > coin.y) {
+                
+                score += 5;
+                scoreElement.innerText = score;
+                coin.active = false;
+                if (isSoundOn) coinSound.play();
+            }
+
+            animationId = requestAnimationFrame(gameLoop);
+        }
+        
+        function spawnCoin() {
+            if (Math.random() < 0.5) {
+                coin.active = true;
+                coin.x = canvas.width + Math.random() * 200;
+                coin.y = Math.random() * (canvas.height - coin.size);
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            isPaused = false;
+            cancelAnimationFrame(animationId);
+            clearTimeout(magnetTimer);
+            magnetActive = false;
+            magnetToggle.style.opacity = '1';
+            pauseBtn.innerText = "⏸ Pause";
+            
+            if (isSoundOn) {
+                gameOverSound.play();
+            }
+            
+            startOverlay.classList.remove('hidden');
+            controlOverlay.classList.add('hidden');
+            helpOverlay.classList.add('hidden');
+            diffOverlay.classList.add('hidden');
+            const t = translations[currentLang];
+            document.querySelector('#startOverlay h1').innerText = t.gameOver;
+            document.querySelector('#startOverlay p').innerText = t.finalScore + ": " + score;
+            startBtn.innerText = t.playAgain;
+        }
+
+        function startGame() {
+            score = 0;
+            scoreElement.innerText = score;
+            player.y = 175;
+            obstacle.x = canvas.width;
+            obstacle.speed = baseSpeed;
+            coin.active = false;
+            isPaused = false;
+            pauseBtn.innerText = "⏸ Pause";
+            
+            startOverlay.classList.add('hidden');
+            controlOverlay.classList.add('hidden');
+            helpOverlay.classList.add('hidden');
+            diffOverlay.classList.add('hidden');
+            gameRunning = true;
+            gameLoop();
+        }
+
+        // --- أحداث الأزرار ---
+        startBtn.addEventListener('click', () => {
+            startOverlay.classList.add('hidden');
+            controlOverlay.classList.remove('hidden');
+        });
+        
+        restartBtn.addEventListener('click', gameOver);
+        helpBtn.addEventListener('click', () => {
+            startOverlay.classList.add('hidden');
+            helpOverlay.classList.remove('hidden');
+        });
+        diffBtn.addEventListener('click', () => {
+            startOverlay.classList.add('hidden');
+            diffOverlay.classList.remove('hidden');
+        });
+        backBtn.addEventListener('click', () => {
+            helpOverlay.classList.add('hidden');
+            startOverlay.classList.remove('hidden');
+        });
+        backBtnDiff.addEventListener('click', () => {
+            diffOverlay.classList.add('hidden');
+            startOverlay.classList.remove('hidden');
+        });
+        
+        setLanguage('ar');
+        setDifficulty(7, 'Medium');
+    </script>
+</body>
+</html>
